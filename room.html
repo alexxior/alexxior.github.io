@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Room designer - SpectralGong</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><a class="logo" href="index.html"><img src="logo.svg" alt="SpectralGong, first page"></a><nav aria-label="Room"><b>Room</b><a href="room.html" aria-current="page">Designer</a><a href="room-modes.html">Modes</a><a href="room-calibration.html">Calibration</a></nav><nav aria-label="Gong"><b>Gong</b><a href="modes.html">Modes</a><a href="calibrate.html">Calibration</a></nav></header>
+<main class="tool">
+  <section class="panel">
+    <h1>Your room</h1>
+    <div class="chips"><button data-room="small">Small</button><button data-room="studio">Studio</button><button data-room="hall">Hall</button><button data-room="found">Calibrated</button></div>
+    <div id="sizes"></div><div id="surfaces"></div>
+    <h2>Heights</h2><div id="heights"></div>
+    <h2>This room</h2>
+    <dl><dt>Volume</dt><dd id="volume"></dd><dt>Modes to 200 Hz (Weyl's law)</dt><dd id="count"></dd><dt>Rings at 125, 500, 2000 Hz for</dt><dd id="ring"></dd><dt>Modes melt together from</dt><dd id="melt"></dd></dl>
+    <h2>Gong and ears</h2>
+    <dl><dt>Uneven from 20 to 200 Hz by</dt><dd id="uneven"></dd></dl>
+    <div class="chips"><button id="best-ears">Better place for me</button><button id="best-gong">Better place for the gong</button></div>
+    <p class="say" id="found" role="status">Drag the gong or your ears in the plan.</p>
+    <h2>Chosen frequency</h2>
+    <div class="chips"><button id="prev" aria-label="previous room mode">&lt;</button><button id="next" aria-label="next room mode">&gt;</button></div>
+    <dl><dt>Frequency</dt><dd id="chosen"></dd><dt>Nearest room mode</dt><dd id="nearest"></dd><dt>Level at your ears</dt><dd id="level"></dd></dl>
+    <div id="pace"></div>
+    <p>A demo in your browser: a box, small losses at its surfaces, and the gong as a single point. The program itself solves the air around the real gong.</p>
+  </section>
+  <section class="stage"><canvas id="plan" tabindex="0" role="img" aria-label="Plan of the room with the sound pressure. Arrow keys move your ears, with Shift the gong."></canvas>
+    <div class="tools"><button data-view>Pressure now</button><button data-view>Level</button><button id="tones" aria-pressed="true">Gong's tones</button></div></section>
+  <section class="strip"><canvas id="chart" role="img" aria-label="Level at your ears over the frequency"></canvas></section>
+</main>
+<script src="data/gong.js"></script><script src="data/room.js"></script><script src="js/ui.js"></script><script src="js/room.js"></script><script src="js/room_page.js"></script>
+</body></html>

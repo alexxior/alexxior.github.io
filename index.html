@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpectralGong</title><meta name="description" content="A gong computed from its shape, and a shape found from its sound."><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><a class="logo" href="index.html"><img src="logo.svg" alt="SpectralGong"></a><nav aria-label="Room"><b>Room</b><a href="room.html">Designer</a><a href="room-modes.html">Modes</a><a href="room-calibration.html">Calibration</a></nav><nav aria-label="Gong"><b>Gong</b><a href="modes.html">Modes</a><a href="calibrate.html">Calibration</a></nav></header>
+<main class="front">
+  <section class="hero">
+    <div><h1>Draw a gong and play it. Or play yours and get its drawing.</h1>
+      <p>SpectralGong computes the sound of a gong from its shape and its metal: for a tam-tam of 1.47 m that is 6540 modes up to 20 kHz. It also goes the other way and looks for the shape behind a recording.</p>
+      <a class="go" href="modes.html">Strike the tam-tam</a></div>
+    <div><canvas id="gong" role="img" aria-label="A tam-tam swinging in one of its modes"></canvas><div class="under" id="under"></div></div>
+  </section>
+  <h2 class="group">Your room</h2>
+  <section class="three">
+    <a href="room.html"><img src="pictures/room.png" alt="Plan of a room with the sound pressure of one frequency"><h3>Designer</h3><p>Choose sizes and surfaces, move the gong and your ears, and see which frequencies the room swallows.</p></a>
+    <a href="room-modes.html"><img src="pictures/room-modes.png" alt="A room in three dimensions, coloured by the pressure of one of its modes"><h3>Modes</h3><p>Turn the room around and look at every tone that fits between its walls.</p></a>
+    <a href="room-calibration.html"><img src="pictures/room-calibration.png" alt="Plan with the size by tape measure and the size found from the sound"><h3>Calibration</h3><p>Follow three sweeps to the size and the walls of a room, and compare heard and computed.</p></a>
+  </section>
+  <h2 class="group">Your gong</h2>
+  <section class="three two">
+    <a href="modes.html"><img src="pictures/modes.png" alt="Front of a tam-tam, coloured by its motion"><h3>Modes</h3><p>Look at every mode up to 4 kHz, hear it alone, or watch a blow run through the metal.</p></a>
+    <a href="calibrate.html"><img src="pictures/calibrate.png" alt="Cross-section of a gong that was found from its sound"><h3>Calibration</h3><p>Follow a recording through four steps: room, blows, room taken away, shape.</p></a>
+  </section>
+  <section class="wide"><h2>The program</h2><p>It runs by itself on a Windows computer with an NVIDIA card: no Python and no other program. If the card stops answering, the processor plays on.</p><img src="pictures/program.png" alt="Window of SpectralGong with the page Play: mallet, gong, and the plot of all modes"></section>
+  <section class="honest"><h2>What these pages show, and what they don't</h2>
+    <ul><li><b>Room, designer and modes:</b> a small version for the browser: a plain box, small losses at its surfaces, and the gong as a point. Heavy curtains lose more than this formula is made for. The program solves the air around the whole gong.</li>
+      <li><b>Room, calibration:</b> a finished run of the program. Its recordings were computed for a made-up room; no real room has been measured yet.</li>
+      <li><b>Gong, modes:</b> real results of the program. The sound in the browser adds up 572 of 3304 peaks and has no stretching of the metal; one recording from the program is there to compare.</li>
+      <li><b>Gong, calibration:</b> a finished run with computed recordings. No real gong has been measured yet.</li></ul></section>
+</main>
+<script src="data/gong.js"></script><script src="js/ui.js"></script><script src="js/gong.js"></script><script src="js/index_page.js"></script>
+</body></html>

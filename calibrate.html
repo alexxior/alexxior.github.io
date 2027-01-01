@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Calibrate to a real gong - SpectralGong</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><a class="logo" href="index.html"><img src="logo.svg" alt="SpectralGong, first page"></a><nav aria-label="Room"><b>Room</b><a href="room.html">Designer</a><a href="room-modes.html">Modes</a><a href="room-calibration.html">Calibration</a></nav><nav aria-label="Gong"><b>Gong</b><a href="modes.html">Modes</a><a href="calibrate.html" aria-current="page">Calibration</a></nav></header>
+<main class="tool">
+  <section class="panel">
+    <h1>From a recording to the gong</h1>
+    <p class="say">An example. These recordings were computed for a made-up gong in a made-up room, so that the answer could be checked. No real gong has been measured yet.</p>
+    <div class="steps">
+      <button><b>1. Room and gong</b><span>a tape measure and a scale are enough</span></button>
+      <button><b>2. Recordings</b><span>sweeps for the room, then blows on the gong</span></button>
+      <button><b>3. Room taken away</b><span>the gong as it sounds without walls</span></button>
+      <button><b>4. Shape found</b><span>the wall that has these frequencies</span></button>
+    </div>
+    <div data-info><dl><dt>Room by tape measure</dt><dd id="tape"></dd></dl><p>Three places for the microphone. A loudspeaker stands where the gong will hang and plays a sweep; the program finds the walls and corrects the distances by itself.</p></div>
+    <div data-info hidden><dl><dt>The room rings for</dt><dd id="T"></dd><dt>Its modes melt together from</dt><dd id="melt"></dd></dl><p>Import from REW, as files, or straight from a USB microphone.</p><audio controls preload="none" src="sound/in_room.wav" aria-label="The blow in the room"></audio></div>
+    <div data-info hidden><p>In the room</p><audio controls preload="none" src="sound/in_room.wav" aria-label="The blow in the room"></audio><p>Room taken away</p><audio controls preload="none" src="sound/without_room.wav" aria-label="The same blow without the room"></audio><p>The same blow twice, equally loud.</p></div>
+    <div data-info><dl><dt>Frequencies within 1 %</dt><dd id="within"></dd><dt><span id="n-kept"></span> kept back as a test, off by (RMS)</dt><dd id="kept"></dd><dt>Wall</dt><dd id="wall"></dd><dt>Mass, found</dt><dd id="kg"></dd><dt>Mass, on the scale</dt><dd id="scale"></dd><dt>Q at 1 kHz</dt><dd id="Q"></dd></dl><p>The found gong can be played and reshaped like any other. For a real gong the limits are 1 % in frequency and 3 dB in level; the level is not shown here.</p></div>
+    <details><summary>All frequencies as a table</summary><div class="scroll"><table><thead><tr><th>mode</th><th>heard [Hz]</th><th>found [Hz]</th><th>off [%]</th></tr></thead><tbody id="pairs"></tbody></table></div></details>
+  </section>
+  <section class="stage"><canvas id="picture" role="img" aria-label="Picture of the chosen step"></canvas></section>
+  <section class="strip"><canvas id="chart" role="img" aria-label="Difference between the found gong and the recording for every frequency; the same numbers are in the table"></canvas></section>
+</main>
+<script src="data/calibration.js"></script><script src="js/ui.js"></script><script src="js/calibrate_page.js"></script>
+</body></html>

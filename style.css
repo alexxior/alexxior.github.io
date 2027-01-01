@@ -1,0 +1,74 @@
+/* The look of SpectralGong: every colour is taken from design/skins/spectralgong.json. Font: Nunito (SIL Open Font License, fonts/OFL.txt). */
+@font-face { font-family: Nunito; font-weight: 400; src: url(fonts/Nunito-Regular.ttf); }
+@font-face { font-family: Nunito; font-weight: 600; src: url(fonts/Nunito-SemiBold.ttf); }
+@font-face { font-family: Nunito; font-weight: 700; src: url(fonts/Nunito-Bold.ttf); }
+:root { --panel: #0E0F12; --strip: #131418; --field: #18191F; --button: #26272A; --hover: #3E3F41; --on: #9E6B33; --on-text: #F7F3EF; --track: #303133; --fill: #D9994C; --knob: #EBDBC7;
+  --text: #ECECEC; --label: #DBDBDB; --quiet: #939394; --status: #F2B261; --curve: #FAB861; --mean: #5C9CF0; --coupled: #D65482; --card: #0D0E11EB; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--panel); color: var(--text); font: 14px/1.5 Nunito, "Segoe UI", sans-serif; }
+a { color: var(--status); }
+:focus-visible { outline: 2px solid var(--status); outline-offset: 2px; }
+header { display: flex; align-items: center; gap: 4px; min-height: 46px; padding: 7px 16px; flex-wrap: wrap; }
+header .logo { margin-right: 14px; line-height: 0; }
+header .logo img { height: 30px; }
+header nav { display: flex; gap: 4px; flex-wrap: wrap; align-items: center; margin-right: 18px; }
+header nav b { color: var(--quiet); font-weight: 600; font-size: 13px; margin-right: 4px; }
+header nav a { background: var(--button); color: var(--text); padding: 5px 17px; font-size: 15px; font-weight: 600; text-decoration: none; }
+header nav a:hover { background: var(--hover); }
+header nav a[aria-current] { background: var(--on); color: var(--on-text); }
+/* the three tools: panel on the left, picture, plot below it */
+.tool { display: grid; grid-template-columns: 372px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; height: calc(100vh - 46px); min-height: 600px; }
+.panel { grid-row: 1 / 3; overflow-y: auto; padding: 6px 16px 14px; scrollbar-width: thin; }
+.stage { position: relative; min-height: 0; min-width: 0; background: var(--strip); }
+.strip { min-width: 0; background: var(--strip); padding: 8px 10px 8px 0; border-top: 10px solid var(--panel); }
+.stage canvas, .strip canvas { display: block; width: 100%; }
+.stage > canvas { position: absolute; inset: 0; height: 100%; touch-action: none; }
+.strip canvas { height: 214px; touch-action: pan-y; }
+h1 { font-size: 15px; font-weight: 700; margin: 4px 0 2px; color: var(--quiet); }
+h2 { font-size: 15px; font-weight: 700; margin: 14px 0 4px; color: var(--quiet); }
+p { margin: 4px 0 8px; }
+.panel p { color: var(--quiet); font-size: 13px; }
+.chips { display: flex; gap: 4px; flex-wrap: wrap; margin: 4px 0; }
+button, .chip { font: 400 14px Nunito, "Segoe UI", sans-serif; background: var(--button); color: var(--text); border: 0; border-radius: 0; padding: 6px 10px; min-height: 29px; cursor: pointer; }
+.chips button { flex: 1 1 auto; }
+button:hover { background: var(--hover); }
+button[aria-pressed=true], button.on { background: var(--on); color: var(--on-text); }
+button:disabled { color: #7A7B7D; cursor: default; background: #18191F; }
+button.big { width: 100%; font-size: 15px; font-weight: 600; min-height: 42px; margin: 4px 0; }
+.tools { position: absolute; top: 10px; right: 10px; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.tools button { font-weight: 600; font-size: 13px; background: #18191F; padding: 4px 11px; }
+.tools button[aria-pressed=true] { background: var(--on); }
+.slide { display: grid; grid-template-columns: 96px 1fr 74px; align-items: center; gap: 8px; min-height: 28px; }
+.slide output { text-align: right; }
+input[type=range] { appearance: none; width: 100%; height: 20px; background: transparent; margin: 0; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; background: linear-gradient(to right, var(--fill) var(--at, 50%), var(--track) var(--at, 50%)); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 9px; height: 16px; margin-top: -6px; background: var(--knob); }
+input[type=range]::-moz-range-track { height: 4px; background: var(--track); } input[type=range]::-moz-range-progress { height: 4px; background: var(--fill); } input[type=range]::-moz-range-thumb { width: 9px; height: 16px; border: 0; border-radius: 0; background: var(--knob); }
+.pick { display: grid; grid-template-columns: 96px 1fr; gap: 8px; align-items: center; min-height: 31px; } select { font: 400 14px Nunito, "Segoe UI", sans-serif; background: var(--button); color: var(--text); border: 0; border-radius: 0; padding: 4px 8px; min-height: 27px; }
+dl { display: grid; grid-template-columns: auto auto; gap: 1px 10px; margin: 2px 0; }
+dt { color: var(--label); } dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.say { color: var(--status) !important; min-height: 20px; }
+.tip { position: fixed; z-index: 5; pointer-events: none; background: var(--card); color: var(--text); padding: 6px 10px; font-size: 13px; line-height: 1.4; max-width: 290px; white-space: pre-line; }
+.tip[hidden] { display: none; }
+details { margin-top: 10px; } summary { cursor: pointer; color: var(--label); } .scroll { max-height: 300px; overflow: auto; }
+table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; width: 100%; } th, td { text-align: right; padding: 2px 6px; } th { color: var(--quiet); font-weight: 600; }
+/* the calibration's own choice of step */
+.steps button { display: block; width: 100%; text-align: left; margin: 0 0 4px; padding: 8px 12px; } .steps b { font-weight: 600; } .steps span { display: block; color: var(--quiet); font-size: 13px; } .steps button[aria-pressed=true] span { color: var(--on-text); }
+audio { width: 100%; height: 32px; margin: 2px 0 8px; }
+/* the first page */
+.front { max-width: 1120px; margin: 0 auto; padding: 24px 24px 64px; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 44px; align-items: center; padding: 20px 0 52px; }
+.hero h1 { font-size: clamp(30px, 4.2vw, 48px); line-height: 1.12; color: var(--text); margin: 0 0 14px; text-wrap: balance; } .hero p { font-size: 17px; color: var(--label); max-width: 46ch; }
+.hero canvas { width: 100%; aspect-ratio: 1; display: block; } .hero .under { color: var(--quiet); font-size: 13px; text-align: center; min-height: 20px; }
+.hero .go { display: inline-block; background: var(--on); color: var(--on-text); font-weight: 600; font-size: 16px; padding: 11px 22px; text-decoration: none; margin-top: 8px; } .hero .go:hover { background: var(--fill); color: var(--panel); }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } .three a { color: inherit; text-decoration: none; display: block; } .three img { width: 100%; display: block; aspect-ratio: 3 / 2; object-fit: cover; }
+.group { color: var(--text); font-size: 24px; margin: 40px 0 12px; } .three.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.three h3 { color: var(--text); font-size: 19px; margin: 12px 0 2px; } .three a:hover h3 { color: var(--status); } .three p { color: var(--quiet); font-size: 15px; }
+.wide { margin: 56px 0 0; } .wide img { width: 100%; display: block; } .wide h2, .honest h2 { color: var(--text); font-size: 24px; margin: 0 0 8px; } .wide p, .honest p, .honest li { color: var(--label); font-size: 15px; max-width: 72ch; }
+.honest { margin-top: 56px; } .honest li { margin-bottom: 8px; } .honest ul { padding-left: 20px; }
+@media (max-width: 900px) {
+  .tool { display: flex; flex-direction: column; height: auto; } .stage { height: min(86vw, 560px); min-height: 340px; } .panel { overflow: visible; order: 3; } .hero, .three, .three.two { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto; } }
+#list tr { cursor: pointer; } #list tr:hover { background: var(--button); } #list tr.on { background: var(--on); color: var(--on-text); }
+.keys { display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; }

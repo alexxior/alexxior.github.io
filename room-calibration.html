@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Room calibration - SpectralGong</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><a class="logo" href="index.html"><img src="logo.svg" alt="SpectralGong, first page"></a><nav aria-label="Room"><b>Room</b><a href="room.html">Designer</a><a href="room-modes.html">Modes</a><a href="room-calibration.html" aria-current="page">Calibration</a></nav><nav aria-label="Gong"><b>Gong</b><a href="modes.html">Modes</a><a href="calibrate.html">Calibration</a></nav></header>
+<main class="tool">
+  <section class="panel">
+    <h1>From three sweeps to the room</h1>
+    <p class="say">An example. These responses were computed for a made-up room with furniture, so that the answer could be checked. No real room has been measured yet.</p>
+    <div class="steps">
+      <button><b>1. Tape measure</b><span>three lengths, one loudspeaker, three microphones</span></button>
+      <button><b>2. Sweeps</b><span>what each microphone hears of the room</span></button>
+      <button><b>3. Size found</b><span>the box with the same resonances</span></button>
+      <button><b>4. Walls found</b><span>how much sound they swallow</span></button>
+    </div>
+    <div data-info><dl><dt>Length, width, height</dt><dd id="tape"></dd></dl><p>The loudspeaker stands where the gong will hang. A tape is good to one or two per cent, and that already moves every resonance.</p></div>
+    <div data-info hidden><dl><dt>The room rings for</dt><dd id="T"></dd><dt>Its modes melt together from</dt><dd id="melt"></dd></dl><p>A clap in the room, as each microphone hears it:</p><div id="players"></div></div>
+    <div data-info hidden><table><thead><tr><th></th><th>tape [m]</th><th>found [m]</th><th>true [m]</th></tr></thead><tbody id="sizes"></tbody></table><p>The true size is known only because this room is made up. The places of the loudspeaker and the microphones are corrected too.</p></div>
+    <div data-info hidden><table><thead><tr><th>pair</th><th>found</th><th>true</th></tr></thead><tbody id="walls"></tbody></table><p>Loss (admittance) in the bass, times 1000. Two walls that face each other are not told apart by this fit: only their sum is a result.</p><div class="chips"><button id="design">Open this room in the designer</button></div></div>
+    <h2>Heard and computed, 28 to 258 Hz</h2>
+    <dl><dt>Computed with</dt><dd id="with"></dd><dt>Typical difference</dt><dd id="typical"></dd><dt>Within 3 dB</dt><dd id="within"></dd></dl>
+    <div class="chips"><button data-mic>Microphone 1</button><button data-mic>Microphone 2</button><button data-mic>Microphone 3</button></div>
+    <p>A plain box explains most of the sound, not all: furniture stays over. That is why the program uses the box only in the bass and the measured response itself above.</p>
+  </section>
+  <section class="stage"><canvas id="picture" role="img" aria-label="Picture of the chosen step"></canvas></section>
+  <section class="strip"><canvas id="chart" role="img" aria-label="Level at the microphone over the frequency, heard and computed"></canvas></section>
+</main>
+<script src="data/room.js"></script><script src="js/ui.js"></script><script src="js/room.js"></script><script src="js/room_calibration_page.js"></script>
+</body></html>

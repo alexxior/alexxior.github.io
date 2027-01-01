@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Modes of a gong - SpectralGong</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><a class="logo" href="index.html"><img src="logo.svg" alt="SpectralGong, first page"></a><nav aria-label="Room"><b>Room</b><a href="room.html">Designer</a><a href="room-modes.html">Modes</a><a href="room-calibration.html">Calibration</a></nav><nav aria-label="Gong"><b>Gong</b><a href="modes.html" aria-current="page">Modes</a><a href="calibrate.html">Calibration</a></nav></header>
+<main class="tool">
+  <section class="panel">
+    <h1>Mallet</h1>
+    <div class="chips"><button data-mallet>Soft</button><button data-mallet>Medium</button><button data-mallet>Hard</button><button data-mallet>Nail</button></div>
+    <button class="big" id="strike">Strike</button>
+    <div id="sliders"></div>
+    <p>Or click on the gong: the blow falls where you point.</p>
+    <dl><dt>Force</dt><dd id="force">-</dd><dt>The mallet touches for</dt><dd id="touch">-</dd></dl>
+    <h2>Chosen mode</h2>
+    <div class="chips"><button id="prev" aria-label="mode below">&lt;</button><button id="next" aria-label="mode above">&gt;</button><button id="alone">Hear it alone</button><button id="stop">Silence</button></div>
+    <dl><dt>Frequency</dt><dd id="hz"></dd><dt>Stand still</dt><dd id="lines"></dd><dt>Rings for (60 dB)</dt><dd id="rings"></dd><dt>Moving mass</dt><dd id="mass"></dd></dl>
+    <h2>Slow motion</h2><div id="slow"></div>
+    <h2>The same gong in the program</h2>
+    <audio controls preload="none" src="sound/tamtam_program.wav" aria-label="A medium blow computed by the program"></audio>
+    <p>A tam-tam of 1.47 m and 51 kg. Shapes, frequencies, losses and the way to your ears, 2 m in front of it, come from the program. Your browser adds up 572 of its 3304 peaks and leaves out the stretching of the metal; the recording above has everything.</p>
+  </section>
+  <section class="stage"><canvas id="gong" role="img" aria-label="Front of the gong; the colours show how far the metal moves"></canvas>
+    <div class="tools"><button data-view>One mode</button><button data-view>The blow</button></div></section>
+  <section class="strip"><canvas id="chart" role="img" aria-label="Answer of the gong over the frequency with the number of modes in every band"></canvas></section>
+</main>
+<script src="data/gong.js"></script><script src="data/plot.js"></script><script src="js/ui.js"></script><script src="js/gong.js"></script><script src="js/modes_page.js"></script>
+</body></html>

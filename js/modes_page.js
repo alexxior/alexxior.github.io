@@ -51,13 +51,13 @@ function choose(i) {
 }
 const show = choice(document.querySelectorAll('[data-view]'), 0, k => { S.view = k, again(); });
 function view(k) { S.view = k, show(k), again(); }
-async function strike(only = -1) {
-  const first = !sound.context; await sound.start(S.volume);
+function strike(only = -1) {
+  sound.open(S.volume);
   let r = S.r, phi = S.phi;
   if (only >= 0) { let b = 0; for (let j = 0; j < RINGS; ++j) if (Math.abs(SHAPE[only * RINGS + j]) > Math.abs(SHAPE[only * RINGS + b])) b = j; r = GONG.rings[b], phi = 0, sound.send({ quiet: true }); } // where this mode moves most
   const b = blow(r, phi, S.mallet, S.speed, only), ears = to_ears(b);
   if (only >= 0) { let p = 0; for (let k = 0; k < 4; k += 2) p = Math.max(p, Math.hypot(ears[4 * only + k], ears[4 * only + k + 1])); for (let k = 0; k < 4; ++k) ears[4 * only + k] *= 0.6 / (p || 1); } // one mode alone: always equally loud
-  setTimeout(() => sound.send({ ears, T: b.T }), first ? 60 : 0);
+  sound.send({ ears, T: b.T });
   if (only < 0) blown = b, since = 0, scale = 0;
   const p = push(S.mallet, S.speed); $('#force').textContent = `${number(p.force)} N`, $('#touch').textContent = `${number(1000 * p.T, 1)} ms`;
 }
@@ -68,11 +68,11 @@ canvas.addEventListener('pointerdown', e => {
 canvas.addEventListener('pointermove', e => { canvas.style.cursor = Math.hypot(e.offsetX - where.x, e.offsetY - where.y) < where.r ? 'pointer' : 'default'; });
 $('#strike').addEventListener('click', () => { view(1), strike(); });
 $('#alone').addEventListener('click', () => { view(0), strike(S.mode); });
-$('#stop').addEventListener('click', () => sound.send && sound.send({ quiet: true }));
+$('#stop').addEventListener('click', () => sound.send({ quiet: true }));
 $('#prev').addEventListener('click', () => { choose(S.mode - 1), view(0); }), $('#next').addEventListener('click', () => { choose(S.mode + 1), view(0); });
 choice(document.querySelectorAll('[data-mallet]'), 1, k => { S.mallet = k; });
-slider($('#sliders'), 'speed', 'Speed', 0.5, 6, 0.1, S.speed, v => `${number(v, 1)} m/s`, v => { S.speed = v; }), slider($('#sliders'), 'volume', 'Volume', 0, 1, 0.01, S.volume, v => `${number(100 * v)} %`, v => { S.volume = v, sound.send && sound.send({ volume: v }); });
+slider($('#sliders'), 'speed', 'Speed', 0.5, 6, 0.1, S.speed, v => `${number(v, 1)} m/s`, v => { S.speed = v; }), slider($('#sliders'), 'volume', 'Volume', 0, 1, 0.01, S.volume, v => `${number(100 * v)} %`, v => { S.volume = v, sound.send({ volume: v }); });
 slider($('#slow'), 'slowed', 'Slowed', 10, 400, 5, S.slow, v => `${v} x`, v => { S.slow = v; });
 choose(9);
 let last = 0;
-(function run(t) { const d = Math.min(0.1, (t - last) / 1000 || 0); last = t; if (!document.hidden && !calm) { swing += 2 * Math.PI * 0.6 * d; if (S.view && blown) since += d / S.slow; if (!S.view || blown) again(); } requestAnimationFrame(run); })(0);
+(function run(t) { requestAnimationFrame(run); if (touch && t - last < 30) return; const d = Math.min(0.1, (t - last) / 1000 || 0); last = t; if (!document.hidden && !calm) { swing += 2 * Math.PI * 0.6 * d; if (S.view && blown) since += d / S.slow; if (!S.view || blown) again(); } })(0);

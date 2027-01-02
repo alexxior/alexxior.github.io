@@ -6,7 +6,7 @@ const room = shared.load(), box = shared.box(room), HIGH = third(-5), axis = new
 const S = { k: 0, all: 0, cut: 0, at: 0.5, turn: -0.62, tilt: 0.5, pace: 0.5 }, canvas = $('#box'), chart = $('#chart'), name = m => m.n.join(',');
 for (const m of list) m.loss = box.delta(m), m.T = 3 * Math.LN10 / m.loss, m.a = box.psi(m, room.gong), m.b = box.psi(m, room.ears), m.dB = 20 * Math.log10(4 * Math.PI * box.c ** 2 / box.V * m.e[0] * m.e[1] * m.e[2] * Math.abs(m.a * m.b) / (2 * m.loss * 2 * Math.PI * m.hz) + 1e-9);
 const PAIR = new Uint32Array(1025); { const k = new Uint8ClampedArray(PAIR.buffer); for (let i = 0; i <= 1024; ++i) tint(i / 512 - 1, INK.air, INK.over, INK.under, k, 4 * i); } // 1025 steps from low to high, finer than the colours of the screen
-let faces = new Map(), phase = 0, sound = null;
+let faces = new Map(), phase = 0;
 const asked = location.hash.slice(1); if (asked) S.k = Math.max(0, list.findIndex(m => name(m) === asked));
 
 function chosen(k = S.k) {
@@ -14,9 +14,12 @@ function chosen(k = S.k) {
   const m = list[S.k], part = v => `${number(100 * Math.abs(v))} %`, all = `${number(box.levels(room.gong, room.ears, [m.hz])[0], 1)} dB`;
   $('#title').textContent = `Mode ${name(m)}, ${hertz(m.hz)}`, $('#numbers').textContent = m.n.join(', '), $('#kind').textContent = `${BETWEEN[m.kind]} (${KINDS[m.kind]})`, $('#ring').textContent = `${number(m.T, 2)} s`, $('#level').textContent = `${m.dB < -60 ? 'nothing' : number(m.dB, 1) + ' dB'}; all: ${all}`;
   $('#gong').textContent = part(m.a), $('#ears').textContent = part(m.b);
-  $('#advice').textContent = Math.abs(m.a) < 0.15 ? 'The gong hangs in a quiet place of this mode and hardly wakes it.' : Math.abs(m.b) < 0.15 ? 'Your ears are in a quiet place of this mode.' : m.dB > 12 ? 'This mode booms at your place.' : 'You hear this mode a little.';
+  advise();
   document.querySelectorAll('#list tr').forEach((r, i) => { r.className = i === S.k ? 'on' : ''; });
   again(), draw_chart();
+}
+function advise(played = false) {
+  const m = list[S.k]; $('#advice').textContent = (Math.abs(m.a) < 0.15 ? 'The gong hangs in a quiet place of this mode and hardly wakes it.' : Math.abs(m.b) < 0.15 ? 'Your ears are in a quiet place of this mode.' : m.dB > 12 ? 'This mode booms at your place.' : 'You hear this mode a little.') + (played || touch ? weak(m.hz) : '');
 }
 /** What the walls show: [name, axis that stands still, its place, origin, first direction, second direction] in metres. */
 function sides() {
@@ -64,7 +67,8 @@ const again = sharp(canvas, (g, w, h) => {
   for (let i = 0; i < 120; ++i) { const k = [0, 0, 0]; tint(i / 60 - 1, INK.air, INK.over, INK.under, k, 0), g.fillStyle = `rgb(${k.slice(0, 3).map(Math.round)})`, g.fillRect(x + i, y - 5, 1.6, 10); }
   const x1 = write(g, 'high pressure', x + 128, y, { size: 12.5 });
   if (w > 760) write(g, S.all ? `full colour: ${number(20 * Math.log10(most))} dB` : 'dark: it stays quiet there', x1 + 18, y, { size: 12.5 });
-  if (w > 460) write(g, 'Drag to turn the room', 16, h - 14, { size: 12.5 });
+  if (touch && weak(list[S.k].hz)) write(g, `${hertz(list[S.k].hz)} needs headphones, a phone is too small for it`, 16, h - 14, { ink: INK.status });
+  else if (w > 460) write(g, 'Drag to turn the room', 16, h - 14, { size: 12.5 });
 });
 
 const plot = { x: 48, y0: 30 };
@@ -90,11 +94,36 @@ canvas.addEventListener('pointermove', e => { if (drag) S.turn = drag[2] - (e.cl
 for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => { drag = null; });
 canvas.addEventListener('keydown', e => { const k = { ArrowLeft: [-0.1, 0], ArrowRight: [0.1, 0], ArrowUp: [0, 0.08], ArrowDown: [0, -0.08] }[e.key]; if (k) e.preventDefault(), S.turn += k[0], S.tilt = Math.max(0.2, Math.min(1.35, S.tilt + k[1])), again(); });
 $('#prev').addEventListener('click', () => chosen(S.k - 1)), $('#next').addEventListener('click', () => chosen(S.k + 1));
-$('#hear').addEventListener('click', () => { // a tone that dies away as fast as the mode does
-  sound = sound || new AudioContext(), sound.resume(); const m = list[S.k], o = sound.createOscillator(), g = sound.createGain(), t = sound.currentTime, end = Math.min(8, 1.2 * m.T);
-  o.frequency.value = m.hz, g.gain.setValueAtTime(0, t), g.gain.linearRampToValueAtTime(0.5, t + 0.02), g.gain.setTargetAtTime(0, t + 0.02, 1 / m.loss), g.gain.linearRampToValueAtTime(0, t + end), o.connect(g).connect(sound.destination), o.start(t), o.stop(t + end);
-  if (m.hz < 80) $('#advice').textContent = 'Below 80 Hz small loudspeakers stay silent: use headphones.';
-});
+/** One mode alone: it dies away as it does in the room. */
+function alone(m, rate) {
+  const n = Math.ceil(rate * Math.min(8, 1.2 * m.T)), y = new Float32Array(n); for (let t = 0; t < n; ++t) y[t] = Math.exp(-m.loss * t / rate) * Math.sin(2 * Math.PI * m.hz * t / rate);
+  return y;
+}
+/** The gong sounds at the frequency of the mode for a while and stops; this arrives at the ears through all modes: $\ddot p_n+2\delta_n\dot p_n+\omega_n^2p_n=a_n\sin\Omega t$, $p_n(0)=\dot p_n(0)=0$, so
+ *  $$p(t)=\mathrm{Im}\,Qe^{i\Omega t}-F(t),\quad q_n=\frac{a_n}{\omega_n^2-\Omega^2+2i\delta_n\Omega},\ Q=\sum q_n,\ F=\sum e^{-\delta_nt}\Big(\mathrm{Im}\,q_n\cos\nu_nt+\frac{\Omega\,\mathrm{Re}\,q_n+\delta_n\mathrm{Im}\,q_n}{\nu_n}\sin\nu_nt\Big),$$
+ *  and after a whole number of periods $T$ only $-F(t)+F(t-T)$ is left. F takes its 600 strongest modes; the steady pressure of the mode without a node stays, its slow drift is no sound. */
+function driven(m, rate) {
+  const O = 2 * Math.PI * m.hz, free = []; let re = 0, im = 0, long = 0.3;
+  for (const k of box.modes(3 * m.hz)) {
+    const w = 2 * Math.PI * k.hz, d = box.delta(k), a = k.e[0] * k.e[1] * k.e[2] * box.psi(k, room.gong) * box.psi(k, room.ears), x = w * w - O * O, y = 2 * d * O, p = a * x / (x * x + y * y), q = -a * y / (x * x + y * y); re += p, im += q;
+    if (w > d) { const v = Math.sqrt(w * w - d * d), s = (O * p + d * q) / v; free.push({ d, v, c: q, s, big: Math.hypot(q, s) }); }
+  }
+  const Q = Math.hypot(re, im), on = Math.round(rate * Math.ceil(1.5 * m.hz) / m.hz); free.sort((a, b) => b.big - a.big), free.length = Math.min(free.length, 600);
+  for (const f of free) f.end = Math.max(0, Math.log(f.big / Q * 1e3) / f.d), long = Math.max(long, f.end); // until it is 60 dB below the tone
+  const n = Math.ceil(rate * Math.min(5, long)), F = new Float64Array(n), y = new Float32Array(on + n);
+  for (const f of free) { const q = Math.exp(-f.d / rate), a = 2 * q * Math.cos(f.v / rate), b = q * q, end = Math.min(n, Math.ceil(rate * f.end)); let u = f.c, v = (f.c * Math.cos(f.v / rate) - f.s * Math.sin(f.v / rate)) / q; for (let t = 0; t < end; ++t) { F[t] += u; const w = a * u - b * v; v = u, u = w; } }
+  for (let t = 0; t < y.length; ++t) y[t] = (t < on ? im * Math.cos(O * t / rate) + re * Math.sin(O * t / rate) : 0) - (t < n ? F[t] : 0) + (t >= on ? F[t - on] : 0);
+  return y;
+}
+let tone = null; const weak = hz => hz < (touch ? 200 : 80) ? touch ? ' Too low for the loudspeaker of a phone: use headphones.' : ' Small loudspeakers stay silent below 80 Hz: use headphones.' : '';
+function hear() { // every tone is computed first and then played: no browser has to draw its curve
+  const x = audio.open(); if (!x) return; const m = list[S.k], rate = 24000, y = (S.all ? driven : alone)(m, rate), n = y.length, edge = 0.004 * rate; let most = 0;
+  for (let t = 0; t < n; ++t) y[t] *= Math.min(1, t / edge, (n - 1 - t) / (10 * edge)), most = Math.max(most, Math.abs(y[t])); // equally loud, whatever the level
+  const sheet = x.createBuffer(1, n, rate), to = sheet.getChannelData(0), from = x.createBufferSource(), g = x.createGain(); for (let t = 0; t < n; ++t) to[t] = 0.7 * y[t] / (most || 1);
+  if (tone) try { tone.g.gain.setTargetAtTime(0, x.currentTime, 0.005), tone.from.stop(x.currentTime + 0.05); } catch (e) { /* it was over */ }
+  from.buffer = sheet, from.connect(g), g.connect(x.destination), from.start(), tone = { from, g }, advise(true);
+}
+document.querySelectorAll('[data-hear]').forEach(b => b.addEventListener('click', hear));
 choice(document.querySelectorAll('[data-all]'), 0, k => { S.all = k, faces.clear(), again(); });
 const place = slider($('#cut'), 'at', 'Cut at', 0, 1, 0.005, S.at, v => S.cut ? `${number(v * box.size[[0, 2, 1, 0][S.cut]], 2)} m` : 'no cut', v => { S.at = v, again(); });
 choice(document.querySelectorAll('[data-cut]'), 0, k => { S.cut = k, place.set(S.at = k === 1 ? room.ears[2] / box.size[2] : 0.5), faces.delete('cut'), again(); });

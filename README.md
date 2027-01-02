@@ -12,6 +12,8 @@ Open [index.html](index.html) in a browser. It works from the disk: no server, n
 
 What is simpler than in the program: the room is a plain box with small losses at its surfaces (first order in the admittance) and the gong is one point; the tam-tam's sound has 572 of 3304 peaks and no stretching of the metal. All recordings were computed; no real room or gong has been measured.
 
-Not published. `data/` and `sound/` hold results of the program, so publishing is the owner's decision.
+Sound on phones: a browser plays only from inside a tap, so every page asks for the loudspeaker first and computes afterwards (`audio` in `js/ui.js`); on an iPhone it also sounds with the ring switch on silent. A phone's loudspeaker gives almost nothing below 200 Hz, the page then says so. All browsers on an iPhone are Safari inside; Chrome and Edge on Android share one engine.
 
-Make the data again: `design/site_data.cpp`, `design/site_pack.py` (gong), `design/site_room.py` (room). Checks: `checks/site_test.py` (physics), `checks/site_hand.py` (every control), `checks/phone.html` (all pages at the width of a phone), `checks/site_shot.py` (one picture).
+`data/` and `sound/` hold results of the program; what is published is the owner's decision.
+
+Make the data again: `design/site_data.cpp`, `design/site_pack.py` (gong), `design/site_room.py` (room). Checks: `checks/site_test.py` (physics), `checks/site_hand.py` (every control), `checks/site_phone.py` (sound under a finger, with the rules of an iPhone laid over Edge), `checks/phone.html` (all pages at the width of a phone), `checks/site_shot.py` (one picture).

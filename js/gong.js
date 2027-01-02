@@ -63,34 +63,97 @@ class Front {
     this.image.getContext('2d').putImageData(this.pixels, 0, 0), g.drawImage(this.image, x - size / 2, y - size / 2, size, size);
   }
 }
-/** The sound runs beside the page: every mode is a turning number per ear, a blow adds to it. Louder than the output can carry is turned down, never cut off. */
+/** The sound runs beside the page. Mode i at an ear is $\mathrm{Re}\,z_t$ with $z_{t+1}=\rho z_t$, $\rho=e^{(-\gamma+i\omega)/f_s}$, so its samples follow $$y_{t+1}=2\,\mathrm{Re}\rho\;y_t-|\rho|^2y_{t-1}.$$
+ *  While the mallet touches, n samples long, the amplitude e grows by e/n before every step. With $G=\frac en\frac{\rho}{\rho-1}$ that is the free motion of $z+G$ less the constant G, so a blow costs work only at its first and its last sample.
+ *  Louder than the output can carry is turned down, never cut off; silence and volume glide within 5 ms, so they do not click. */
 const BANK = `
 class Bank {
-  constructor(hz, gam, rate) { const n = hz.length; this.n = n, this.c = new Float64Array(n), this.s = new Float64Array(n); for (let i = 0; i < n; ++i) { const q = Math.exp(-gam[i] / rate); this.c[i] = q * Math.cos(2 * Math.PI * hz[i] / rate), this.s[i] = q * Math.sin(2 * Math.PI * hz[i] / rate); } this.z = new Float64Array(4 * n), this.wait = [], this.volume = 0.5, this.down = 1, this.rate = rate; }
-  add(ears, T) { const steps = Math.max(1, Math.round(T * this.rate)); this.wait.push({ ears, left: steps, steps }); }
-  quiet() { this.z.fill(0), this.wait = []; }
-  fill(L, R) {
-    const { n, c, s, z } = this;
-    for (let t = 0; t < L.length; ++t) {
-      for (const w of this.wait) { for (let i = 0; i < 4 * n; ++i) z[i] += w.ears[i] / w.steps; --w.left; } // the amplitude grows while the mallet touches
-      if (this.wait.length && this.wait[0].left <= 0) this.wait.shift();
-      let l = 0, r = 0;
-      for (let i = 0, k = 0; i < n; ++i, k += 4) { const a = z[k], b = z[k + 1], d = z[k + 2], e = z[k + 3], q = c[i], p = s[i]; z[k] = a * q - b * p, z[k + 1] = a * p + b * q, z[k + 2] = d * q - e * p, z[k + 3] = d * p + e * q, l += z[k], r += z[k + 2]; }
-      const g = this.volume * 0.25, most = Math.max(Math.abs(l), Math.abs(r)) * g; // full scale: 4 Pa at volume 1
-      this.down = Math.min(1, this.down * 1.00002, most > 0.9 ? 0.9 / most : 1), L[t] = l * g * this.down, R[t] = r * g * this.down;
-    }
-    for (let i = 0; i < 4 * n; ++i) if (Math.abs(z[i]) < 1e-9) z[i] = 0;
+  constructor(hz, gam, rate) {
+    const n = this.n = hz.length + hz.length % 2; // two modes at a time keep the processor busy
+    for (const k of ['c', 's', 'a', 'b']) this[k] = new Float64Array(n);
+    hz.forEach((f, i) => { const q = Math.exp(-gam[i] / rate); this.c[i] = q * Math.cos(2 * Math.PI * f / rate), this.s[i] = q * Math.sin(2 * Math.PI * f / rate), this.a[i] = 2 * this.c[i], this.b[i] = q * q; });
+    this.z = new Float64Array(4 * n); // of every mode: left now, left one sample ago, right now, right one sample ago
+    this.wait = [], this.tail = null, this.on = 0, this.volume = 0.5, this.loud = -1, this.down = 1, this.rate = rate, this.l = new Float64Array(128), this.r = new Float64Array(128);
   }
-}`;
-class Sound {
-  async start(volume) {
-    if (this.context) return this.context.resume();
-    const x = this.context = new AudioContext(), set = { hz: GONG.hz, gam: GONG.gam };
-    if (x.audioWorklet) {
-      const code = BANK + `registerProcessor('bank', class extends AudioWorkletProcessor { constructor(o) { super(); const q = o.processorOptions; this.b = new Bank(q.hz, q.gam, sampleRate); this.port.onmessage = ({ data: d }) => { if (d.ears) this.b.add(d.ears, d.T); if (d.volume !== undefined) this.b.volume = d.volume; if (d.quiet) this.b.quiet(); }; } process(_, out) { this.b.fill(out[0][0], out[0][1]); return true; } });`;
-      try { await x.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))); const node = new AudioWorkletNode(x, 'bank', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: set }); node.connect(x.destination), this.send = d => node.port.postMessage(d); } catch (e) { /* an old browser: below */ }
+  add(ears, T) {
+    const steps = Math.max(1, Math.round(T * this.rate)), g = new Float64Array(4 * this.n); let l = 0, r = 0;
+    for (let k = 0; k < ears.length; k += 2) { const c = this.c[k >> 2], s = this.s[k >> 2], d = ((c - 1) ** 2 + s * s) * steps, y = -s / d * ears[k + 1]; g[k] = (c * c + s * s - c) / d * ears[k] - y, g[k + 1] = (c - 1) / d * ears[k] - y; }
+    for (let k = 0; k < g.length; k += 4) l += g[k], r += g[k + 2];
+    this.wait.push({ g, l, r, left: steps, steps });
+  }
+  shift(g, sign) { const z = this.z; for (let k = 0; k < z.length; ++k) z[k] += sign * g[k]; }
+  free(l, r, from, to) {
+    const { n, a, b, z } = this; let on = 0;
+    for (let i = 0, k = 0; i < n; i += 2, k += 8) {
+      if (Math.abs(z[k]) + Math.abs(z[k + 1]) + Math.abs(z[k + 2]) + Math.abs(z[k + 3]) < 1e-9) z[k] = z[k + 1] = z[k + 2] = z[k + 3] = 0;
+      if (Math.abs(z[k + 4]) + Math.abs(z[k + 5]) + Math.abs(z[k + 6]) + Math.abs(z[k + 7]) < 1e-9) { z[k + 4] = z[k + 5] = z[k + 6] = z[k + 7] = 0; if (z[k] === 0 && z[k + 1] === 0 && z[k + 2] === 0 && z[k + 3] === 0) continue; }
+      const a0 = a[i], b0 = b[i], a1 = a[i + 1], b1 = b[i + 1]; let p = z[k], p1 = z[k + 1], q = z[k + 2], q1 = z[k + 3], u = z[k + 4], u1 = z[k + 5], v = z[k + 6], v1 = z[k + 7];
+      for (let t = from; t < to; ++t) { const e = a0 * p - b0 * p1, f = a0 * q - b0 * q1, g = a1 * u - b1 * u1, h = a1 * v - b1 * v1; p1 = p, p = e, q1 = q, q = f, u1 = u, u = g, v1 = v, v = h, l[t] += e + g, r[t] += f + h; }
+      z[k] = p, z[k + 1] = p1, z[k + 2] = q, z[k + 3] = q1, z[k + 4] = u, z[k + 5] = u1, z[k + 6] = v, z[k + 7] = v1, ++on;
     }
-    if (!this.send) { const Bank = new Function(BANK + 'return Bank;')(), b = new Bank(set.hz, set.gam, x.sampleRate), node = x.createScriptProcessor(1024, 0, 2); node.onaudioprocess = e => b.fill(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1)); node.connect(x.destination), this.node = node, this.send = d => { if (d.ears) b.add(d.ears, d.T); if (d.volume !== undefined) b.volume = d.volume; if (d.quiet) b.quiet(); }; }
-    this.send({ volume }); return x.resume();
+    this.on = on;
+  }
+  run(l, r, n) { // from one beginning or end of a touch to the next
+    l.fill(0), r.fill(0);
+    for (let from = 0, to; from < n; from = to) {
+      let x = 0, y = 0; to = n;
+      for (const w of this.wait) { if (w.left === w.steps) this.shift(w.g, 1); to = Math.min(to, from + w.left), x += w.l, y += w.r; }
+      this.free(l, r, from, to); if (!this.wait.length) continue;
+      for (let t = from; t < to; ++t) l[t] -= x, r[t] -= y;
+      for (const w of this.wait) if (!(w.left -= to - from)) this.shift(w.g, -1);
+      this.wait = this.wait.filter(w => w.left);
+    }
+  }
+  quiet() {
+    const n = Math.round(0.005 * this.rate), l = new Float64Array(n), r = new Float64Array(n), old = this.tail; this.run(l, r, n);
+    for (let t = 0; t < n; ++t) { const f = Math.cos(Math.PI / 2 * (t + 1) / n) ** 2, k = old ? old.at + t : n; l[t] = l[t] * f + (k < n ? old.l[k] : 0), r[t] = r[t] * f + (k < n ? old.r[k] : 0); }
+    this.tail = { l, r, at: 0 }, this.z.fill(0), this.wait = [];
+  }
+  fill(L, R) {
+    const n = L.length; if (this.l.length < n) this.l = new Float64Array(n), this.r = new Float64Array(n);
+    const { l, r, tail } = this, glide = 1 - Math.exp(-1 / (0.005 * this.rate)); this.run(l, r, n);
+    if (!this.on && !this.wait.length && !tail) return L.fill(0), R.fill(0), this.loud = -1, this.down = Math.min(1, this.down * 1.00002 ** n);
+    if (tail) { for (let t = 0; t < n && tail.at < tail.l.length; ++t, ++tail.at) l[t] += tail.l[tail.at], r[t] += tail.r[tail.at]; if (tail.at >= tail.l.length) this.tail = null; }
+    if (this.loud < 0) this.loud = this.volume;
+    for (let t = 0; t < n; ++t) {
+      this.loud += (this.volume - this.loud) * glide; const g = this.loud * 0.25, most = Math.max(Math.abs(l[t]), Math.abs(r[t])) * g; // full scale: 4 Pa at volume 1
+      this.down = Math.min(1, this.down * 1.00002, most > 0.9 ? 0.9 / most : 1), L[t] = l[t] * g * this.down, R[t] = r[t] * g * this.down;
+    }
+  }
+  /** Lets the browser translate the loops above before the first blow needs them: a fresh program is slow for its first blocks. Loud, soft, silent and missing modes all have to come once. */
+  static ready(hz, gam, rate) {
+    const b = new Bank(hz, gam, rate), l = new Float32Array(128), r = new Float32Array(128), e = new Float32Array(4 * hz.length);
+    for (let k = 0; k < 90; ++k) { if (k % 15 === 0) b.add(e.map((_, i) => [0, 0, 1, 0, 1, 1][(i >> 2) % 6] * (k % 30 ? 1e-3 : 1)), 3e-3); if (k % 45 === 40) b.quiet(); b.fill(l, r); }
+    return new Bank(hz, gam, rate);
+  }
+  take(d) { if (d.volume !== undefined) this.volume = d.volume; if (d.quiet) this.quiet(); if (d.ears) this.add(d.ears, d.T); }
+}`;
+/** Nothing here waits for the sound: what is sent before the loudspeaker is free is kept, and the last blow is played as soon as it is, if that is within two seconds. */
+class Sound {
+  constructor() { this.volume = 0.5, this.to = null, this.kept = null, this.asked = false; }
+  /** Call it directly in the tap, before anything else. */
+  open(volume) {
+    const x = audio.open(); this.volume = volume; if (!x || this.asked) return;
+    this.asked = true, x.addEventListener('statechange', () => this.late()), this.build(x).then(to => { this.to = to, this.late(); });
+  }
+  get free() { return this.to && audio.context.state === 'running'; }
+  send(d) {
+    if (d.volume !== undefined) this.volume = d.volume;
+    if (this.free) return this.to(d);
+    if (d.quiet) this.kept = null, this.to && this.to({ quiet: true });
+    if (d.ears) this.kept = { d, at: performance.now() };
+  }
+  late() { if (!this.free) return; this.to({ volume: this.volume }); if (this.kept && performance.now() - this.kept.at < 2000) this.to(this.kept.d); this.kept = null; }
+  async build(x) {
+    const set = { hz: GONG.hz, gam: GONG.gam };
+    if (x.audioWorklet && window.AudioWorkletNode) {
+      const code = BANK + `registerProcessor('bank', class extends AudioWorkletProcessor { constructor(o) { super(); const q = o.processorOptions; this.b = Bank.ready(q.hz, q.gam, sampleRate), this.port.onmessage = e => this.b.take(e.data); } process(_, out) { this.b.fill(out[0][0], out[0][1]); return true; } });`;
+      try {
+        await Promise.race([x.audioWorklet.addModule(URL.createObjectURL(new Blob([code], { type: 'text/javascript' }))), new Promise((_, no) => setTimeout(no, 4000, 'late'))]);
+        const node = new AudioWorkletNode(x, 'bank', { numberOfInputs: 0, outputChannelCount: [2], processorOptions: set }); node.connect(x.destination); return d => node.port.postMessage(d);
+      } catch (e) { /* an old browser: below */ }
+    }
+    const b = new Function(BANK + 'return Bank;')().ready(set.hz, set.gam, x.sampleRate), node = this.node = x.createScriptProcessor(2048, 1, 2);
+    node.onaudioprocess = e => b.fill(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1)), node.connect(x.destination); return d => b.take(d);
   }
 }

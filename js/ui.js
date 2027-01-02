@@ -1,11 +1,11 @@
 /** @file ui.js
- *  What all pages share: colours of the program, a sharp canvas, the frequency axis of the program's mode plot, hover cards and sliders.
+ *  What all pages share: colours of the program, a sharp canvas, the frequency axis of the program's mode plot, hover cards, sliders and the way to the loudspeaker.
  *  Axis as in app/mode_plot.h: $u=\ln f$ between $A$ and $B$, linear below $A$ down to 0 Hz and a short end above $B$, so that what lies outside the whole bands still has a place. */
 'use strict';
 const INK = { panel: '#0E0F12', strip: '#131418', band: '#1B1C20', text: '#ECECEC', label: '#DBDBDB', quiet: '#939394', faint: '#7A7B7D', status: '#F2B261', curve: '#FAB861', mean: '#5C9CF0', coupled: '#D65482',
   up: [0xD6, 0x95, 0x46], rest: [0x9E, 0x99, 0x93], down: [0x41, 0x83, 0xCF], over: [0xFF, 0x78, 0x1F], under: [0x29, 0x73, 0xFF], air: [0x08, 0x07, 0x08] };
 const $ = s => document.querySelector(s), FONT = (size, weight = 400) => `${weight} ${size}px Nunito, "Segoe UI", sans-serif`;
-const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches;
 const number = (x, n = 0) => x.toFixed(n).replace('-', '\u2212');
 const plural = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`, still = (m, c) => [m ? plural(m, 'line') : '', c ? plural(c, 'circle') : ''].filter(Boolean).join(' and ') || 'nothing';
 const hertz = f => f < 1000 ? `${number(f, f < 100 ? 1 : 0)} Hz` : `${number(f / 1000, 2)} kHz`;
@@ -103,5 +103,20 @@ function tint(v, mid, up, down, to, i) {
   const q = v < 0 ? down : up, a = Math.min(1, Math.abs(v));
   to[i] = mid[0] + a * (q[0] - mid[0]), to[i + 1] = mid[1] + a * (q[1] - mid[1]), to[i + 2] = mid[2] + a * (q[2] - mid[2]), to[i + 3] = 255;
 }
+/** The way to the loudspeaker, one for the page. A browser allows sound only from inside a tap, and for a finger that is the moment it lifts, not the moment it lands.
+ *  So: open() asks at once, before anything that waits, and every later tap asks again while the sound stands still (also after a call on an iPhone). */
+const audio = {
+  context: null,
+  open() {
+    if (!this.context) {
+      const Context = window.AudioContext || window.webkitAudioContext; if (!Context) return null;
+      try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) { /* only iPhone and iPad: sound although the ring switch is on silent */ }
+      this.context = new Context({ latencyHint: touch ? 0.05 : 'interactive' }); // a phone gets 50 ms in hand against gaps
+    }
+    if (this.context.state !== 'running') { const p = this.context.resume(); if (p) p.catch(() => {}); }
+    return this.context;
+  }
+};
+for (const n of ['touchend', 'pointerup', 'click', 'keydown']) addEventListener(n, () => { if (audio.context) audio.open(); }, true);
 /** One metre scale for plans and sections: where the ticks lie for this many pixels in a metre. */
 const metre = per => [0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5].find(s => s * per >= 42) || 10;

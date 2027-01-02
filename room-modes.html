@@ -6,7 +6,7 @@
   <section class="panel">
     <h1>Modes of the room</h1>
     <dl><dt>Room from the designer</dt><dd id="size"></dd></dl>
-    <div class="chips"><button id="prev" aria-label="previous mode">&lt;</button><button id="next" aria-label="next mode">&gt;</button><button id="hear">Hear this mode</button></div>
+    <div class="chips"><button id="prev" aria-label="previous mode">&lt;</button><button id="next" aria-label="next mode">&gt;</button><button data-hear>Hear it</button></div>
     <h2 id="title"></h2>
     <dl><dt>Nodes along length, width, height</dt><dd id="numbers"></dd><dt>Between</dt><dd id="kind"></dd><dt>Rings for (60 dB)</dt><dd id="ring"></dd><dt>Alone, at your ears</dt><dd id="level"></dd><dt>Gong stands in it at</dt><dd id="gong"></dd><dt>Your ears are in it at</dt><dd id="ears"></dd></dl>
     <p class="say" id="advice" role="status"></p>
@@ -18,7 +18,7 @@
     <p>A mode is a tone that fits between the walls. Six plain walls with small losses; furniture and doors shift and mix the modes of a real room.</p>
   </section>
   <section class="stage"><canvas id="box" tabindex="0" role="img" aria-label="The room in three dimensions with the pressure of the chosen mode on the floor and two walls. Arrow keys turn it."></canvas>
-    <div class="tools"><button data-all>This mode alone</button><button data-all>All modes, driven by the gong</button></div></section>
+    <div class="tools"><button data-all>This mode alone</button><button data-all>All modes, driven by the gong</button><button data-hear>Hear it</button></div></section>
   <section class="strip"><canvas id="chart" role="img" aria-label="Every mode of the room over the frequency; the same numbers are in the table"></canvas></section>
 </main>
 <script src="data/room.js"></script><script src="js/ui.js"></script><script src="js/room.js"></script><script src="js/room_modes_page.js"></script>
